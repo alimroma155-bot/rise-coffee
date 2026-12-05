@@ -507,34 +507,10 @@ input:focus, textarea:focus, select:focus {
     transition: none !important;
   }
 }
-/* ===== ПЕРЕКЛЮЧАТЕЛЬ СТОП-ЛИСТА В АДМИНКЕ ===== */
-.toggle-stop {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 12px 14px;
-  background: var(--bg);
-  border: 1px solid var(--border-soft);
-  border-radius: 14px;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--espresso);
-}
-
-.toggle-stop input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--red);
-  cursor: pointer;
-}
-
-.toggle-stop b {
-  color: var(--red);
-}
-/* ===== ПЕРЕКЛЮЧАТЕЛЬ NEW В АДМИНКЕ ===== */
-.toggle-new {
+/* ===== ПЕРЕКЛЮЧАТЕЛИ СТОП-ЛИСТА, NEW И ХИТ В АДМИНКЕ ===== */
+.toggle-stop,
+.toggle-new,
+.toggle-hit {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -548,12 +524,30 @@ input:focus, textarea:focus, select:focus {
   color: var(--espresso);
 }
 
-.toggle-new input[type="checkbox"] {
+.toggle-stop {
+  margin-top: 14px;
+}
+
+.toggle-stop input[type="checkbox"],
+.toggle-new input[type="checkbox"],
+.toggle-hit input[type="checkbox"] {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--red);
   cursor: pointer;
+}
+
+.toggle-stop input[type="checkbox"],
+.toggle-new input[type="checkbox"] {
+  accent-color: var(--red);
+}
+
+.toggle-hit input[type="checkbox"] {
+  accent-color: #b8914a;
+}
+
+.toggle-stop b {
+  color: var(--red);
 }
 
 .toggle-new b {
@@ -561,3 +555,7 @@ input:focus, textarea:focus, select:focus {
   letter-spacing: 0.04em;
 }
 
+.toggle-hit b {
+  color: #b8914a;
+  letter-spacing: 0.04em;
+}

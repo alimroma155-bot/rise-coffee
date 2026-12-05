@@ -133,8 +133,23 @@ function render() {
 
   const appContainer = $('#app');
 
-  // Вкладка "Часы и контакты"
+   // Вкладка "Часы и контакты"
   if (currentTab === 'info') {
+    const formatTimeForInput = (val, fallback) => {
+      if (val == null || val === '') return fallback;
+      const str = String(val).trim();
+      if (/^\d{1,2}:\d{2}$/.test(str)) {
+        const [h, m] = str.split(':');
+        return `${h.padStart(2, '0')}:${m}`;
+      }
+      const num = parseInt(str, 10);
+      if (!isNaN(num)) return `${String(num).padStart(2, '0')}:00`;
+      return fallback;
+    };
+
+    const openTimeValue = formatTimeForInput(contentData.hours?.open, '08:00');
+    const closeTimeValue = formatTimeForInput(contentData.hours?.close, '22:00');
+
     appContainer.innerHTML = `
       <div class="card">
         <h2>Часы и контакты</h2>
@@ -142,16 +157,16 @@ function render() {
         <label class="fl">Слоган<input type="text" id="i_tag" value="${escapeHtml(contentData.brand?.tagline || '')}"></label>
         <label class="fl">Адрес<input type="text" id="i_address" value="${escapeHtml(contentData.brand?.address || '')}"></label>
         <div class="two">
-          <label class="fl">Открытие (ч)<input type="number" id="i_open" value="${contentData.hours?.open || 8}"></label>
-          <label class="fl">Закрытие (ч)<input type="number" id="i_close" value="${contentData.hours?.close || 22}"></label>
+          <label class="fl">Открытие<input type="time" id="i_open" value="${openTimeValue}"></label>
+          <label class="fl">Закрытие<input type="time" id="i_close" value="${closeTimeValue}"></label>
         </div>
       </div>`;
 
     $('#i_brand').oninput = (e) => { contentData.brand.name = e.target.value; markDirty(); };
     $('#i_tag').oninput = (e) => { contentData.brand.tagline = e.target.value; markDirty(); };
     $('#i_address').oninput = (e) => { contentData.brand.address = e.target.value; markDirty(); };
-    $('#i_open').oninput = (e) => { contentData.hours.open = parseInt(e.target.value) || 8; markDirty(); };
-    $('#i_close').oninput = (e) => { contentData.hours.close = parseInt(e.target.value) || 22; markDirty(); };
+    $('#i_open').oninput = (e) => { contentData.hours.open = e.target.value || '08:00'; markDirty(); };
+    $('#i_close').oninput = (e) => { contentData.hours.close = e.target.value || '22:00'; markDirty(); };
     return;
   }
 
@@ -177,6 +192,17 @@ function render() {
   const currentCategory = contentData.categories[selectedCategoryIndex];
   const items = currentCategory.items || [];
 
+  // Список существующих подразделов категории для автоподсказки
+  const existingSubcats = Array.from(
+    new Set(items.map((it) => (it.subcategory || '').trim()).filter(Boolean))
+  );
+  const subcatDatalistId = `subcats-${selectedCategoryIndex}`;
+  const subcatDatalistHtml = `
+    <datalist id="${subcatDatalistId}">
+      ${existingSubcats.map((s) => `<option value="${escapeHtml(s)}"></option>`).join('')}
+    </datalist>
+  `;
+
   // Кнопки категорий
   const categoryChipsHtml = contentData.categories
     .map((cat, index) => {
@@ -184,8 +210,7 @@ function render() {
       return `<button class="chip" data-a="cat" data-i="${index}" aria-pressed="${isActive}">${escapeHtml(cat.title)}</button>`;
     })
     .join('');
-
-   // Карточки товаров
+  // Карточки товаров
   const itemsHtml = items
     .map((item, index) => {
       const itemId = `${selectedCategoryIndex}:${index}`;
@@ -193,10 +218,12 @@ function render() {
       const imageUrl = item.image || '';
 
       const statusNotes = [
-        item.price || '',
-        item.isNew ? 'NEW' : '',
-        item.isStopped ? 'Нет в наличии' : ''
-      ].filter(Boolean).join(' • ');
+  item.subcategory || '',
+  item.price || '',
+  item.isNew ? 'NEW' : '',
+  item.isHit ? 'ХИТ' : '',
+  item.isStopped ? 'Нет в наличии' : ''
+].filter(Boolean).join(' • ');
 
       return `
         <div class="it ${isOpen ? 'open' : ''}" data-item-container="${itemId}">
@@ -215,10 +242,15 @@ function render() {
               <label class="fl">Название<input type="text" data-edit="name" data-item-idx="${index}" value="${escapeHtml(item.name || '')}"></label>
               <label class="fl">Описание<input type="text" data-edit="desc" data-item-idx="${index}" value="${escapeHtml(item.desc || '')}"></label>
               <label class="fl">Цена<input type="text" data-edit="price" data-item-idx="${index}" value="${escapeHtml(item.price || '')}"></label>
+              <label class="fl">Подраздел (необязательно)<input type="text" list="${subcatDatalistId}" placeholder="Например: Чёрный кофе, Матча..." data-edit="subcategory" data-item-idx="${index}" value="${escapeHtml(item.subcategory || '')}"></label>
               <label class="toggle-new">
                 <input type="checkbox" data-toggle-new="${index}" ${item.isNew ? 'checked' : ''}>
                 <span>Отметить как <b>NEW</b> (новинка)</span>
               </label>
+              <label class="toggle-hit">
+  <input type="checkbox" data-toggle-hit="${index}" ${item.isHit ? 'checked' : ''}>
+  <span>Отметить как <b>ХИТ</b> (хит продаж)</span>
+</label>
               <label class="toggle-stop">
                 <input type="checkbox" data-toggle-stop="${index}" ${item.isStopped ? 'checked' : ''}>
                 <span>Отметить как <b>Нет в наличии</b></span>
@@ -240,23 +272,25 @@ function render() {
     })
     .join('');
 
-  appContainer.innerHTML = `
-    <div class="chips">
-      ${categoryChipsHtml}
-      <button class="chip add" data-a="add-cat">+ Раздел</button>
-    </div>
-    <div class="card">
-      <h2>${escapeHtml(currentCategory.title)}</h2>
-      <p class="lead">${items.length} поз.</p>
-      <label class="fl">Подзаголовок<input type="text" id="i_subtitle" value="${escapeHtml(currentCategory.subtitle || '')}"></label>
-      <div class="row">
-        <button class="btn ghost" data-a="ren-cat">Переименовать</button>
-        <span class="grow"></span>
-        <button class="btn danger" data-a="del-cat">Удалить раздел</button>
-      </div>
-    </div>
-    ${itemsHtml}
-    <button class="btn wide" data-a="add-item">+ Добавить позицию</button>`;
+  appContainer.innerHTML = [
+    '<div class="chips">',
+    categoryChipsHtml,
+    '<button class="chip add" data-a="add-cat">+ Раздел</button>',
+    '</div>',
+    '<div class="card">',
+    `<h2>${escapeHtml(currentCategory.title)}</h2>`,
+    `<p class="lead">${items.length} поз.</p>`,
+    `<label class="fl">Подзаголовок<input type="text" id="i_subtitle" value="${escapeHtml(currentCategory.subtitle || '')}"></label>`,
+    '<div class="row">',
+    '<button class="btn ghost" data-a="ren-cat">Переименовать</button>',
+    '<span class="grow"></span>',
+    '<button class="btn danger" data-a="del-cat">Удалить раздел</button>',
+    '</div>',
+    '</div>',
+    subcatDatalistHtml,
+    itemsHtml,
+    '<button class="btn wide" data-a="add-item">+ Добавить позицию</button>'
+  ].join('\n');
 
   // Привязка событий для редактирования подзаголовка
   const subtitleInput = $('#i_subtitle');
@@ -285,14 +319,22 @@ function render() {
         const nameEl = container.querySelector('b');
         if (nameEl) nameEl.textContent = e.target.value || 'Без названия';
       }
-      if (field === 'price') {
-        const priceEl = container.querySelector('small');
-        if (priceEl) priceEl.textContent = e.target.value;
+      if (field === 'price' || field === 'subcategory') {
+        const currentItem = contentData.categories[selectedCategoryIndex].items[itemIdx];
+        const statusEl = container.querySelector('small');
+        if (statusEl) {
+        statusEl.textContent = [
+            currentItem.subcategory || '',
+            currentItem.price || '',
+            currentItem.isNew ? 'NEW' : '',
+            currentItem.isHit ? 'ХИТ' : '',
+            currentItem.isStopped ? 'Нет в наличии' : ''
+          ].filter(Boolean).join(' • ');
+        }
       }
     });
   });
 }
-
 // ===== ОБРАБОТКА ПЕРЕКЛЮЧАТЕЛЯ СТОП-ЛИСТА И ЗАГРУЗКИ ФОТОГРАФИЙ =====
 document.addEventListener('change', async (e) => {
   const stopToggle = e.target.closest('[data-toggle-stop]');
@@ -303,10 +345,24 @@ document.addEventListener('change', async (e) => {
     render();
     return;
   }
+
   const newToggle = e.target.closest('[data-toggle-new]');
 if (newToggle) {
   const itemIndex = parseInt(newToggle.getAttribute('data-toggle-new'), 10);
-  contentData.categories[selectedCategoryIndex].items[itemIndex].isNew = newToggle.checked;
+  const item = contentData.categories[selectedCategoryIndex].items[itemIndex];
+  item.isNew = newToggle.checked;
+  if (item.isNew) item.isHit = false;
+  markDirty();
+  render();
+  return;
+}
+
+const hitToggle = e.target.closest('[data-toggle-hit]');
+if (hitToggle) {
+  const itemIndex = parseInt(hitToggle.getAttribute('data-toggle-hit'), 10);
+  const item = contentData.categories[selectedCategoryIndex].items[itemIndex];
+  item.isHit = hitToggle.checked;
+  if (item.isHit) item.isNew = false;
   markDirty();
   render();
   return;
@@ -344,7 +400,6 @@ if (newToggle) {
     showToast('Ошибка загрузки: ' + error.message);
   }
 });
-
 
 // ===== ОБРАБОТКА КЛИКОВ =====
 document.addEventListener('click', async (e) => {
@@ -437,6 +492,7 @@ document.addEventListener('click', async (e) => {
       name: 'Новая позиция',
       desc: '',
       price: '0 р.',
+      subcategory: '',
       image: ''
     });
     openItemId = `${selectedCategoryIndex}:${contentData.categories[selectedCategoryIndex].items.length - 1}`;
