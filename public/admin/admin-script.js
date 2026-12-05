@@ -141,58 +141,49 @@ function render() {
 
   const appContainer = $("#app");
 
+  
   // Вкладка "Часы и контакты"
-  if (currentTab === "info") {
+  if (currentTab === 'info') {
+    if (!contentData.contacts) {
+      contentData.contacts = {};
+    }
+
     const formatTimeForInput = (val, fallback) => {
-      if (val == null || val === "") return fallback;
+      if (val == null || val === '') return fallback;
       const str = String(val).trim();
       if (/^\d{1,2}:\d{2}$/.test(str)) {
-        const [h, m] = str.split(":");
-        return `${h.padStart(2, "0")}:${m}`;
+        const [h, m] = str.split(':');
+        return `${h.padStart(2, '0')}:${m}`;
       }
       const num = parseInt(str, 10);
-      if (!isNaN(num)) return `${String(num).padStart(2, "0")}:00`;
+      if (!isNaN(num)) return `${String(num).padStart(2, '0')}:00`;
       return fallback;
     };
 
-    const openTimeValue = formatTimeForInput(contentData.hours?.open, "08:00");
-    const closeTimeValue = formatTimeForInput(
-      contentData.hours?.close,
-      "22:00",
-    );
+    const openTimeValue = formatTimeForInput(contentData.hours?.open, '08:00');
+    const closeTimeValue = formatTimeForInput(contentData.hours?.close, '22:00');
 
     appContainer.innerHTML = `
       <div class="card">
         <h2>Часы и контакты</h2>
-        <label class="fl">Название бренда<input type="text" id="i_brand" value="${escapeHtml(contentData.brand?.name || "")}"></label>
-        <label class="fl">Слоган<input type="text" id="i_tag" value="${escapeHtml(contentData.brand?.tagline || "")}"></label>
-        <label class="fl">Адрес<input type="text" id="i_address" value="${escapeHtml(contentData.brand?.address || "")}"></label>
+        <label class="fl">Название бренда<input type="text" id="i_brand" value="${escapeHtml(contentData.brand?.name || '')}"></label>
+        <label class="fl">Слоган<input type="text" id="i_tag" value="${escapeHtml(contentData.brand?.tagline || '')}"></label>
+        <label class="fl">Адрес<input type="text" id="i_address" value="${escapeHtml(contentData.brand?.address || '')}"></label>
+        <label class="fl">Телефон (для звонка)<input type="tel" id="i_phone" placeholder="+7 (999) 000-00-00" value="${escapeHtml(contentData.contacts?.phone || '')}"></label>
+        <label class="fl">Номер WhatsApp (только цифры, с 7)<input type="tel" id="i_whatsapp" placeholder="79990000000" value="${escapeHtml(contentData.contacts?.whatsapp || '')}"></label>
         <div class="two">
           <label class="fl">Открытие<input type="time" id="i_open" value="${openTimeValue}"></label>
           <label class="fl">Закрытие<input type="time" id="i_close" value="${closeTimeValue}"></label>
         </div>
       </div>`;
 
-    $("#i_brand").oninput = (e) => {
-      contentData.brand.name = e.target.value;
-      markDirty();
-    };
-    $("#i_tag").oninput = (e) => {
-      contentData.brand.tagline = e.target.value;
-      markDirty();
-    };
-    $("#i_address").oninput = (e) => {
-      contentData.brand.address = e.target.value;
-      markDirty();
-    };
-    $("#i_open").oninput = (e) => {
-      contentData.hours.open = e.target.value || "08:00";
-      markDirty();
-    };
-    $("#i_close").oninput = (e) => {
-      contentData.hours.close = e.target.value || "22:00";
-      markDirty();
-    };
+    $('#i_brand').oninput = (e) => { contentData.brand.name = e.target.value; markDirty(); };
+    $('#i_tag').oninput = (e) => { contentData.brand.tagline = e.target.value; markDirty(); };
+    $('#i_address').oninput = (e) => { contentData.brand.address = e.target.value; markDirty(); };
+    $('#i_phone').oninput = (e) => { contentData.contacts.phone = e.target.value; markDirty(); };
+    $('#i_whatsapp').oninput = (e) => { contentData.contacts.whatsapp = e.target.value.replace(/\D/g, ''); markDirty(); };
+    $('#i_open').oninput = (e) => { contentData.hours.open = e.target.value || '08:00'; markDirty(); };
+    $('#i_close').oninput = (e) => { contentData.hours.close = e.target.value || '22:00'; markDirty(); };
     return;
   }
 
